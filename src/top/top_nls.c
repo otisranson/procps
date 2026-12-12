@@ -679,7 +679,7 @@ static void build_uniq_nlstab (void) {
       "          ( commands shown with '.' require a ~1visible~2 task display ~1window~2 ) \n"
       "\n"
       "%s"
-      "  Y,^E      Inspect a task '~1Y~2'; Scale process time '~1^E~2'\n"
+      "  Y,^E,D    Inspect a task '~1Y~2'; Scale process time '~1^E~2'; Drift views '~1D~2'\n"
       "  !,^       Progressively Combine Cpus '~1!~2'; Display Cores vs. Cpus '~1^~2' \n"
       "  W         Write config file '~1W~2'\n"
       "\n"

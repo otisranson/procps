@@ -4,6 +4,10 @@
 procps
 ======
 
+> This is a personal fork of [procps-ng](https://gitlab.com/procps-ng/procps).
+> It adds [information theory views](#information-theory-in-top) to `top`;
+> the other utilities are unchanged.
+
 procps is a set of command line and full-screen utilities that provide
 information out of the pseudo-filesystem most commonly located at /proc.
 This filesystem provides a simple interface to kernel data structures.
@@ -30,7 +34,67 @@ The following utilities are provided by procps:
 * *w* - Report logged in users and what they are doing
 * *watch* - Execute a program periodically, showing output fullscreen
 
+## Information theory in top
+Press `D` in `top` to cycle through views ported from, and building on,
+[SmartWatcher](https://github.com/otisranson/SmartWatcher). Processes are
+grouped by systemd service, or by program for login sessions.
+
+1. **Split** - cpu charts of the busiest services, above the task list
+2. **Full screen** - charts for up to 8 services
+3. **Who talks to whom** - a graph of socket connections
+4. **Who drives whom** - a graph of which service's drift predicts another's
+5. **Who shares information with whom** - pairs of services, compared by the second
+6. **Off** - the usual `top`
+
+```
+ follower and leader  leader leads
+   mutual                             0.00 [                                        ] 0% of follower
+   directed follower > leader         0.02 [#                                       ] 0.00 from the past
+   directed leader > follower         0.80 [################################        ] 0.79 from the past
+```
+
+Here one test program repeats another's activity a second later. They share
+nothing within the same second, yet directed information finds the link.
+
+| Measure | What it tells you |
+|---|---|
+| Entropy | How varied a service's cpu use was within a minute |
+| Jensen-Shannon divergence | How far a minute has drifted from the service's usual |
+| Mutual information | How much two services' activity overlaps in the same second |
+| Directed information | How much one service's present and previous second say about another |
+| Transfer entropy | The part of that which is due to the past alone |
+| Conditional mutual information | What two services still share once a third is known |
+| Total correlation | How much the busiest services share as a group |
+
+Good to know:
+* Sampling starts when `D` is first pressed. Shared information needs 2 minutes
+of history, drift needs 5 and "who drives whom" needs 8.
+* Shared information looks at cpu use only, as above or below each service's
+own median, with a memory of one second.
+* These are statistical links, not proof that one service causes another's
+activity. Links that look like chance are hidden, but a few can slip through.
+* Connections of other users' processes can only be seen by root.
+
+To build and try it without installing anything (this needs autoconf, automake,
+autopoint, gettext, libtool and the ncurses development package):
+
+```
+./autogen.sh
+./configure
+make src/top/top
+./src/top/top
+```
+
+The calculations are in `src/top/drift.c` and `src/top/inform.c`. To test them:
+
+```
+make src/tests/test_drift && ./src/tests/test_drift
+```
+
 ## Reporting Bugs
+The information theory views are not part of procps-ng, so please don't report
+problems with them there. For anything else:
+
 There are three ways to submit bugs or feature requests:
 
 1. Your Linux distribution's bug reporter. If you are using Linux distribution

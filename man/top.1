@@ -1684,6 +1684,50 @@ line is not otherwise being used.
 For additional information \*(Xt 5c. SCROLLING a Window.
 
 .TP 7
+\ \ \ \fBD\fR\ \ :\fIDrift (SmartWatcher) views\fR toggle \fR
+Show how much each service's behavior has drifted from its own usual, in
+bits.
+Processes are grouped by systemd service, or by program for login sessions.
+
+This command serves as a 6-way toggle, cycling through these views:
+.nf
+    1. the busiest services' cpu charts, above the tasks
+    2. up to 8 services' charts, without tasks
+    3. a graph of who talks to whom (socket connections, client > server)
+    4. a graph of who drives whom (transfer entropy between drifts)
+    5. who shares information with whom, as bars
+    6. turn off the drift views
+.fi
+
+Charts cover one second per column.
+Each minute is compared with the rest of the last half hour, for both cpu
+use and memory growth.
+\*(We marks minutes whose Jensen-Shannon divergence (JSD) is unusual
+with \[oq]^\[cq] and its meter shows how near the latest is to the alarm
+threshold, the \[oq]|\[cq].
+\[oq]H\[cq] is the entropy of the latest minute's cpu use.
+
+View 5 compares the busiest services second by second, over the last 10
+minutes at most, by whether each used more cpu than its own median.
+\[oq]mutual\[cq] is what they share within the same second.
+\[oq]directed\[cq] adds direction: what one service's present and previous
+second say about the other, beyond the latter's own previous second.
+The part due to the previous second alone is shown as \[oq]from the past\[cq].
+\[oq]given\[cq] is the mutual information left once a third service is known;
+when little is left, that service probably explains the link.
+Chance is estimated from time-shifted copies and subtracted, except from
+\[oq]given\[cq] and \[oq]together\[cq] (the total correlation).
+Only pairs unlikely to be due to chance are shown.
+None of this proves that one service causes another's activity.
+
+Sampling begins when this command is first used, at once per second
+no matter what delay interval is in effect.
+Drift needs 5 complete minutes of history and \[oq]who drives whom\[cq]
+needs 8.
+View 5 needs 2 minutes.
+Connections of other users' processes can only be seen by root.
+
+.TP 7
 \ \ \ \fBl\fR\ \ :\fILoad-Average/Uptime\fR toggle \fR
 This is also the line containing the program name (possibly an alias)
 when operating in \*(FM or the \*(CW name when operating in \*(AM.

@@ -226,6 +226,14 @@ src_top_top_SOURCES = \
 	src/top/top.c \
 	src/top/top_nls.h \
 	src/top/top_nls.c \
+	src/top/drift.h \
+	src/top/drift.c \
+	src/top/graph.h \
+	src/top/graph.c \
+	src/top/inform.h \
+	src/top/inform.c \
+	src/top/talks.h \
+	src/top/talks.c \
 	local/fileutils.c \
 	local/signals.c \
 	local/strutils.c
@@ -234,7 +242,7 @@ src_top_top_SOURCES += local/strverscmp.c
 endif
 
 src_top_top_CFLAGS = @NCURSES_CFLAGS@
-src_top_top_LDADD = $(LDADD) @NCURSES_LIBS@ $(DL_LIB)
+src_top_top_LDADD = $(LDADD) @NCURSES_LIBS@ $(DL_LIB) -lm -lpthread
 endif
 
 if BUILD_SKILL
@@ -379,7 +387,8 @@ check_PROGRAMS = \
 	src/tests/test_fileutils \
 	src/tests/test_process \
 	src/tests/test_strtod_nol \
-	src/tests/test_shm
+	src/tests/test_shm \
+	src/tests/test_drift
 
 src_tests_test_strutils_SOURCES = src/tests/test_strutils.c local/strutils.c
 src_tests_test_strutils_LDADD = $(CYGWINFLAGS)
@@ -391,6 +400,8 @@ src_tests_test_strtod_nol_SOURCES = src/tests/test_strtod_nol.c local/strutils.c
 src_tests_test_strtod_nol_LDADD = $(CYGWINFLAGS)
 src_tests_test_shm_SOURCES = src/tests/test_shm.c local/strutils.c
 src_tests_test_shm_LDADD = $(CYGWINFLAGS)
+src_tests_test_drift_SOURCES = src/tests/test_drift.c src/top/drift.c src/top/graph.c src/top/inform.c src/top/talks.c
+src_tests_test_drift_LDADD = $(CYGWINFLAGS) -lm -lpthread
 
 check_PROGRAMS += \
 	library/tests/test_Itemtables \

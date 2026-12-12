@@ -56,6 +56,7 @@
 #include "pids.h"
 #include "stat.h"
 
+#include "drift.h"
 #include "top.h"
 #include "top_nls.h"
 
@@ -102,6 +103,11 @@ static int Monpidsidx = 0;
                  screen rows after deducting summary information overhead. */
         /* Current terminal screen size. */
 static int   Screen_cols, Screen_rows, Max_lines;
+
+        /* The SmartWatcher panel, as cycled through with the 'D' key.
+           Those past DRIFT_split leave no room for any task windows. */
+enum { DRIFT_off, DRIFT_split, DRIFT_full, DRIFT_talks, DRIFT_drives, DRIFT_shared, DRIFT_max };
+static int   Drift_view = DRIFT_off;
 
         /* These 'SCREEN_ROWS', 'BOT_ and 'Bot_' guys are used
            in managing the special separate bottom 'window' ... */
@@ -6052,6 +6058,12 @@ static void keys_summary (int ch) {
       case 'C':
          VIZTOGw(w, View_SCROLL);
          break;
+      case 'D':
+         if (drift_start())
+            show_msg("SmartWatcher could not start its sampler");
+         else
+            Drift_view = (Drift_view + 1) % DRIFT_max;
+         break;
       case 'l':
          TOGw(w, View_LOADAV);
          break;
@@ -6941,9 +6953,9 @@ static void do_key (int ch) {
          , kbd_CtrlE, kbd_CtrlR, kbd_ENTER, kbd_SPACE, '\0' } },
       { keys_summary,
  #ifdef CORE_TYPE_NO
-         { '!', '^', '1', '2', '3', '4', 'C', 'l', 'm', 't', '\0' } },
+         { '!', '^', '1', '2', '3', '4', 'C', 'D', 'l', 'm', 't', '\0' } },
  #else
-         { '!', '^', '1', '2', '3', '4', '5', 'C', 'l', 'm', 't', '\0' } },
+         { '!', '^', '1', '2', '3', '4', '5', 'C', 'D', 'l', 'm', 't', '\0' } },
  #endif
       { keys_task,
          { '#', '<', '>', 'b', 'c', 'F', 'i', 'J', 'j', 'n', 'O', 'o'
@@ -7082,6 +7094,32 @@ static void summary_show (void) {
 
  #undef isROOM
 } // end: summary_show
+
+
+        /*
+         * Show the SmartWatcher panel beneath the summary area. */
+static void drift_show (void) {
+ #define TASK_ROOM  8                             // kept for tasks when split
+   static char buf[DRIFT_MAXROWS * (DRIFT_MAXCOLS + 64)];
+   int room = SCREEN_ROWS - Msg_row - 2, n;
+
+   if (Drift_view == DRIFT_split)
+      n = drift_render(buf, sizeof(buf), Screen_cols, room - TASK_ROOM, 3);
+   else if (Drift_view == DRIFT_full)
+      n = drift_render(buf, sizeof(buf), Screen_cols, room, DRIFT_LANES);
+   else if (Drift_view == DRIFT_shared)
+      n = drift_shared(buf, sizeof(buf), Screen_cols, room);
+   else
+      n = drift_graph(buf, sizeof(buf), Screen_cols, room, Drift_view == DRIFT_drives);
+   if (n) {
+      show_special(0, buf);
+      Msg_row += n;
+   } else if (room > 1) {
+      show_special(0, "SmartWatcher needs a larger window~2 ('D' for the next view)\n");
+      Msg_row += 1;
+   }
+ #undef TASK_ROOM
+} // end: drift_show
 
 
         /*
@@ -7573,12 +7611,15 @@ static void frame_make (void) {
 
    Tree_idx = Pseudo_row = Msg_row = scrlins = 0;
    summary_show();
+   if (Drift_view) drift_show();
    Max_lines = (SCREEN_ROWS - Msg_row) - 1;
 
    // we're now on Msg_row so clear out any residual messages ...
    putp(Cap_clr_eol);
 
-   if (!Rc.mode_altscr) {
+   if (Drift_view > DRIFT_split) {
+      ;                           // no room for tasks, by request
+   } else if (!Rc.mode_altscr) {
       // only 1 window to show so, piece o' cake
       w->winlines = w->rc.maxtasks ? w->rc.maxtasks : Max_lines;
       scrlins = window_show(w, Max_lines);

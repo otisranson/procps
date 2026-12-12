@@ -67,6 +67,7 @@ src/uptime
 src/vmstat
 src/w
 src/watch
+src/tests/test_drift
 src/tests/test_fileutils
 src/tests/test_process
 src/tests/test_shm
